@@ -13,8 +13,8 @@
 
         <ImageView
             android:id="@+id/notification_icon"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:src="@drawable/ic_official_logo"
             android:contentDescription="@string/notification_app_icon" />
 
