@@ -202,6 +202,13 @@ class AzanSoundService : Service() {
                     setDataSource(applicationContext, soundUri)
                 }
                 isLooping = false
+                setOnErrorListener { _, _, _ ->
+                    // Playback failed: stop only the sound. The azan notification
+                    // posted by AzanNotificationReceiver is independent and stays.
+                    stopAzan()
+                    stopSelf()
+                    true
+                }
                 setOnCompletionListener {
                     stopAzan()
                     stopSelf()
