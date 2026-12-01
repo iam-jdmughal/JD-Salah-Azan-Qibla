@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.jdsalah.azanqibla.azan.AzanLog
 import com.jdsalah.azanqibla.azan.AzanNotificationManager
 import com.jdsalah.azanqibla.azan.AzanSettingsManager
 
@@ -21,6 +22,7 @@ class AlarmReceiver : BroadcastReceiver() {
             // Reschedule Azan prayer notifications
             val settings = AzanSettingsManager(context).getSettings()
             AzanNotificationManager(context).scheduleAllPrayerNotifications(settings)
+            AzanLog.log(context, "BOOT", "boot completed: all alarms rescheduled")
             
             // Reschedule prayer log reminders
             val storage = StorageManager(context)
