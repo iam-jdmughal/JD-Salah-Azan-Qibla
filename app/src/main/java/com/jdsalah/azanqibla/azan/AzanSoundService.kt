@@ -156,7 +156,7 @@ class AzanSoundService : Service() {
         )
         
         return NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(R.drawable.ic_notification_jd)
             .setColor(getColor(R.color.app_primary))
             .setContentTitle("Time for $prayerName Prayer")
             .setContentText(customMessage)
@@ -203,8 +203,8 @@ class AzanSoundService : Service() {
                 }
                 isLooping = false
                 setOnErrorListener { _, _, _ ->
-                    // Playback failed: stop only the sound. The azan notification
-                    // posted by AzanNotificationReceiver is independent and stays.
+                    // Playback failed: stop the sound and the service
+                    // (its foreground notification goes away with it).
                     stopAzan()
                     stopSelf()
                     true
