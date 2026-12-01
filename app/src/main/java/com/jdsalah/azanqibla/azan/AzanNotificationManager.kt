@@ -84,9 +84,10 @@ class AzanNotificationManager(private val context: Context) {
         
         val calculator = PrayerTimeCalculator(settings)
         val now = Date()
-        // Add 60s buffer to prevent rescheduling a prayer that just fired
-        // (AlarmManager can fire a few ms early, causing the same prayer to be rescheduled)
-        val bufferTime = Date(now.time + 60_000L)
+        // Add a small 10s buffer to prevent rescheduling a prayer that just fired
+        // (AlarmManager can fire a few ms early, causing the same prayer to be rescheduled).
+        // Was 60s: that silently swallowed any test alarm set under a minute ahead.
+        val bufferTime = Date(now.time + 10_000L)
         
         // Schedule today's remaining prayers
         val todayPrayerTimes = calculator.calculatePrayerTimes() ?: return
