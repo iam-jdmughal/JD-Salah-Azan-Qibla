@@ -61,12 +61,14 @@ class AzanSoundService : Service() {
                 val soundUri = if (soundUriString != null) Uri.parse(soundUriString) else null
                 
                 startForeground(NOTIFICATION_ID, createAdvancedNotification(prayerName))
+                AzanLog.log(this, "SERVICE", "azan start: $prayerName, foreground notification posted, sound=$soundUriString")
                 
                 if (soundUri != null) {
                     playAzan(soundUri)
                 }
             }
             ACTION_STOP_AZAN -> {
+                AzanLog.log(this, "SERVICE", "stop requested")
                 stopAzan()
                 stopSelf()
             }
@@ -202,24 +204,28 @@ class AzanSoundService : Service() {
                     setDataSource(applicationContext, soundUri)
                 }
                 isLooping = false
-                setOnErrorListener { _, _, _ ->
+                setOnErrorListener { _, what, extra ->
                     // Playback failed: stop the sound and the service
                     // (its foreground notification goes away with it).
+                    AzanLog.log(applicationContext, "SOUND", "playback ERROR what=$what extra=$extra uri=$soundUri")
                     stopAzan()
                     stopSelf()
                     true
                 }
                 setOnCompletionListener {
+                    AzanLog.log(applicationContext, "SOUND", "playback completed: $soundUri")
                     stopAzan()
                     stopSelf()
                 }
                 setOnPreparedListener {
+                    AzanLog.log(applicationContext, "SOUND", "playing azan: $soundUri")
                     start()
                 }
                 prepareAsync()
             }
         } catch (e: Exception) {
             e.printStackTrace()
+            AzanLog.log(applicationContext, "SOUND", "playback EXCEPTION: ${e.message}")
             stopSelf()
         }
     }
