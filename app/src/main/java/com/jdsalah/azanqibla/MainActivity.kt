@@ -73,6 +73,10 @@ import com.jdsalah.azanqibla.qibla.hasLocationPermission
 import com.jdsalah.azanqibla.qibla.rememberCompassAzimuth
 import com.jdsalah.azanqibla.qibla.rememberLocationState
 import com.jdsalah.azanqibla.qibla.rememberQiblaDirection
+import com.jdsalah.azanqibla.azan.AzanSettingsManager
+import com.jdsalah.azanqibla.azan.PrayerTimeCalculator
+import com.batoulapps.adhan.Prayer
+import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.absoluteValue
 
@@ -1052,10 +1056,27 @@ fun DailyScreen(storage: StorageManager) {
 
         val isFriday = date.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
 
+        // Prayer times for the selected date; each card shows its time at the
+        // top-right in dark grey (his spec: grey, but not too grey).
+        val context = LocalContext.current
+        val timeByPrayer = remember(dateStr) {
+            val settings = AzanSettingsManager(context).getSettings()
+            PrayerTimeCalculator(settings).calculatePrayerTimes(date.time)
+                ?.associate { it.prayer to SimpleDateFormat("hh:mm a", Locale.US).format(it.time) }
+                ?: emptyMap()
+        }
+
         PRAYERS.forEach { prayer ->
             val displayName = if (prayer == "Dhuhr" && isFriday) "Jummah" else prayer
+            val prayerEnum = when (prayer) {
+                "Fajr" -> Prayer.FAJR
+                "Dhuhr" -> Prayer.DHUHR
+                "Asr" -> Prayer.ASR
+                "Maghrib" -> Prayer.MAGHRIB
+                else -> Prayer.ISHA
+            }
             key(dateStr + prayer) {
-                PrayerCardItem(displayName, initialStatus = storage.getPrayer(dateStr, prayer)) { newStatus ->
+                PrayerCardItem(displayName, timeText = timeByPrayer[prayerEnum], initialStatus = storage.getPrayer(dateStr, prayer)) { newStatus ->
                     storage.savePrayer(dateStr, prayer, newStatus)
                 }
             }
@@ -1067,7 +1088,7 @@ fun DailyScreen(storage: StorageManager) {
 }
 
 @Composable
-fun PrayerCardItem(name: String, initialStatus: Status, onStatusChange: (Status) -> Unit) {
+fun PrayerCardItem(name: String, timeText: String?, initialStatus: Status, onStatusChange: (Status) -> Unit) {
     var status by remember { mutableStateOf(initialStatus) }
     var isExpanded by remember { mutableStateOf(false) }
 
@@ -1088,9 +1109,15 @@ fun PrayerCardItem(name: String, initialStatus: Status, onStatusChange: (Status)
                     Spacer(modifier = Modifier.width(16.dp))
                     Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 }
-                if (status != Status.NONE) {
-                    Box(modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)).padding(horizontal = 12.dp, vertical = 4.dp)) {
-                        Text(status.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (timeText != null) {
+                        Text(timeText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = Color(0xFF6E6E6E))
+                    }
+                    if (status != Status.NONE) {
+                        if (timeText != null) Spacer(modifier = Modifier.width(8.dp))
+                        Box(modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)).padding(horizontal = 12.dp, vertical = 4.dp)) {
+                            Text(status.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        }
                     }
                 }
             }
