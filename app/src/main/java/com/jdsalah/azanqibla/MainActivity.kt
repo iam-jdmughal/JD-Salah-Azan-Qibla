@@ -75,7 +75,7 @@ import com.jdsalah.azanqibla.qibla.rememberLocationState
 import com.jdsalah.azanqibla.qibla.rememberQiblaDirection
 import com.jdsalah.azanqibla.azan.AzanSettingsManager
 import com.jdsalah.azanqibla.azan.PrayerTimeCalculator
-import com.batoulapps.adhan.Prayer
+import com.jdsalah.azanqibla.azan.Prayer
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.absoluteValue
