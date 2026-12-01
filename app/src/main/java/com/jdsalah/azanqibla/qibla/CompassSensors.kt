@@ -45,10 +45,12 @@ fun rememberCompassAzimuth(sensorDelay: Int = SensorManager.SENSOR_DELAY_GAME): 
 
         var hasAccelerometer = false
         var hasMagnetometer = false
+        var hasRotationVector = false
 
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
                 if (event.sensor.type == Sensor.TYPE_ROTATION_VECTOR) {
+                    hasRotationVector = true
                     SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
                     SensorManager.getOrientation(rotationMatrix, orientationAngles)
                     val azimuthDegrees = Math.toDegrees(orientationAngles[0].toDouble()).toFloat().normalizeDegrees()
@@ -72,7 +74,7 @@ fun rememberCompassAzimuth(sensorDelay: Int = SensorManager.SENSOR_DELAY_GAME): 
                     }
                 }
 
-                if (hasAccelerometer && hasMagnetometer) {
+                if (!hasRotationVector && hasAccelerometer && hasMagnetometer) {
                     val success = SensorManager.getRotationMatrix(
                         rotationMatrix,
                         null,
@@ -93,9 +95,14 @@ fun rememberCompassAzimuth(sensorDelay: Int = SensorManager.SENSOR_DELAY_GAME): 
             override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
         }
 
+        // Register every available stream at the same time. On some devices the
+        // rotation-vector sensor never delivers events to the app; with the old
+        // either/or registration the compass then stayed at "Pending" forever.
+        // Whichever stream delivers first wins (rotation vector preferred).
         if (rotationSensor != null) {
             sensorManager.registerListener(listener, rotationSensor, sensorDelay)
-        } else {
+        }
+        if (accelerometer != null && magnetometer != null) {
             sensorManager.registerListener(listener, accelerometer, sensorDelay)
             sensorManager.registerListener(listener, magnetometer, sensorDelay)
         }
