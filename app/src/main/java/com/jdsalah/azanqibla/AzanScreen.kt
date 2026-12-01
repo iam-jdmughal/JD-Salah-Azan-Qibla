@@ -81,6 +81,9 @@ fun AzanScreen() {
                 )
             )
             settingsManager.saveSettings(settings)
+            // Location just arrived: schedule the azan alarms right away,
+            // without waiting for the user to change anything in Settings.
+            AzanNotificationManager(context).scheduleAllPrayerNotifications(settings)
         }
     }
     
@@ -388,7 +391,12 @@ fun AzanScreen() {
                     Spacer(modifier = Modifier.height(24.dp))
                     
                     Button(
-                        onClick = { showMethodDialog = false },
+                        onClick = {
+                            // Method/madhab may have changed the times: reschedule
+                            // so alarms follow the NEW times, not the old ones.
+                            AzanNotificationManager(context).scheduleAllPrayerNotifications(settings)
+                            showMethodDialog = false
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp)
                     ) {
