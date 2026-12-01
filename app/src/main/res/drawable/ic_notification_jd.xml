@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="1970.51"
+    android:viewportHeight="1928.54">
+    <!-- JD logo silhouette for the notification small icon (replaces the mosque icon).
+         Same artwork as logo_vector, black paths only: at status-bar size the small
+         white praying figure inside the D cannot render, so the JD mark alone is used. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M1111.8 1387.46l0 174.85c0,100.81 -67.83,186.55 -160.11,213.83l178.07 0c462.41,0 840.75,-378.33 840.75,-840.75l0 -94.64c0,-462.41 -378.33,-840.75 -840.75,-840.75l-178.08 0c92.29,27.27 160.12,113.01 160.12,213.83l0 174.85 0 998.79z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M563.68 1921.89c0.01,0 0.01,0 0.02,-0 314.87,-55.29 484.27,-323.15 484.27,-564.57l0 -1049.4c0,-37.36 -3.74,-73.89 -10.79,-109.3 -30.41,-95.74 -121.62,-165.74 -228.65,-165.74 -131.69,0 -239.43,105.96 -239.43,235.48l0 993.83c0,10.76 -1.16,21.26 -3.37,31.39 -13.39,61.57 -65.31,109.2 -128.98,116.13 47.37,46.58 76.74,111.4 76.74,183.08 0,141.8 -114.95,256.76 -256.75,256.76 -36.24,0 -70.72,-7.51 -101.98,-21.05 91.83,63.06 202.78,100.05 321.96,100.05 29.54,0 58.58,-2.28 86.94,-6.65z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M 0,1592.78 A 256.75,256.75 0 1,0 513.5,1592.78 A 256.75,256.75 0 1,0 0,1592.78 Z" />
+</vector>
