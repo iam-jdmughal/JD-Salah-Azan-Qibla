@@ -63,7 +63,7 @@ class PrayerLogReminderReceiver : BroadcastReceiver() {
         )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(R.drawable.ic_notification_jd)
             .setColor(android.graphics.Color.BLACK)
             .setContentTitle("🕌 Salah Reminder")
             .setContentText("Have you logged your prayers today?")
