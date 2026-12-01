@@ -555,6 +555,7 @@ private fun AppEntry() {
             }
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+            com.jdsalah.azanqibla.azan.AzanLog.log(context, "APP", "app start: location=${azanSettings.location != null}, notifications=${azanSettings.enableNotifications}, exactAlarm=${if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) alarmManager.canScheduleExactAlarms() else true}, batteryIgnored=${powerManager.isIgnoringBatteryOptimizations(context.packageName)}")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
                 context.startActivity(
                     Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
@@ -572,6 +573,7 @@ private fun AppEntry() {
             }
         } catch (e: Exception) {
             // Scheduling/permissions must never block app startup
+            com.jdsalah.azanqibla.azan.AzanLog.log(context, "APP", "app start setup FAILED: ${e.message}")
         }
         kotlinx.coroutines.delay(1000)
         isLoading = false
@@ -641,7 +643,7 @@ fun AzanAlarmOverlay(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IslamicLogo(
-                modifier = Modifier.size(38.dp),
+                modifier = Modifier.size(30.dp),
                 color = MaterialTheme.colorScheme.primary
             )
             Spacer(modifier = Modifier.width(16.dp))
