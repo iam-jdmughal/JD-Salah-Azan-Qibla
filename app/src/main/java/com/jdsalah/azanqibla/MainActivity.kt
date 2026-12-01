@@ -570,6 +570,30 @@ private fun AppEntry() {
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK
                     }
                 )
+            } else if (Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true) &&
+                !context.getSharedPreferences("jd_salah_setup", Context.MODE_PRIVATE)
+                    .getBoolean("autostart_prompt_shown", false)
+            ) {
+                // MIUI band app ke alarms rok deta hai jab tak Autostart ON na ho
+                // (device test 2026-12-01: app close karne par 22:16 ka alarm nahi baja).
+                // Is state ko code se parha nahi ja sakta, is liye autostart wali
+                // settings screen sirf EK dafa khud khol dete hain.
+                context.getSharedPreferences("jd_salah_setup", Context.MODE_PRIVATE)
+                    .edit().putBoolean("autostart_prompt_shown", true).apply()
+                try {
+                    context.startActivity(
+                        Intent().apply {
+                            component = android.content.ComponentName(
+                                "com.miui.securitycenter",
+                                "com.miui.permcenter.autostart.AutoStartManagementActivity"
+                            )
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                        }
+                    )
+                    com.jdsalah.azanqibla.azan.AzanLog.log(context, "APP", "MIUI autostart screen dikhayi (ek dafa) - band app ke alarm ke liye Autostart ON zaroori hai")
+                } catch (e: Exception) {
+                    // Is MIUI build par woh screen nahi; kuch nahi karna
+                }
             }
         } catch (e: Exception) {
             // Scheduling/permissions must never block app startup
