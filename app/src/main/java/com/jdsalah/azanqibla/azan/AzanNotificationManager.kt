@@ -84,10 +84,9 @@ class AzanNotificationManager(private val context: Context) {
         
         val calculator = PrayerTimeCalculator(settings)
         val now = Date()
-        // Add a small 10s buffer to prevent rescheduling a prayer that just fired
-        // (AlarmManager can fire a few ms early, causing the same prayer to be rescheduled).
-        // Was 60s: that silently swallowed any test alarm set under a minute ahead.
-        val bufferTime = Date(now.time + 10_000L)
+        // Add 60s buffer to prevent rescheduling a prayer that just fired
+        // (AlarmManager can fire a few ms early, causing the same prayer to be rescheduled)
+        val bufferTime = Date(now.time + 60_000L)
         
         // Schedule today's remaining prayers
         val todayPrayerTimes = calculator.calculatePrayerTimes() ?: return
@@ -203,46 +202,32 @@ class AzanNotificationManager(private val context: Context) {
             putExtra("prayer_name", prayerTime.prayer.name)
             putExtra("prayer_time", prayerTime.time.time)
         }
-        
+
         val pendingIntent = PendingIntent.getBroadcast(
             context,
             NOTIFICATION_ID_BASE + prayerTime.prayer.ordinal + dayOffset,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (alarmManager.canScheduleExactAlarms()) {
-                alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    prayerTime.time.time,
-                    pendingIntent
-                )
-            } else {
-                // Fallback for when exact alarm permission not granted
-                alarmManager.setAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    prayerTime.time.time,
-                    pendingIntent
-                )
-            }
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            alarmManager.setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                prayerTime.time.time,
-                pendingIntent
-            )
-        } else {
-            alarmManager.setExact(
-                AlarmManager.RTC_WAKEUP,
-                prayerTime.time.time,
-                pendingIntent
-            )
-        }
-        
+
+        // Alarm-clock API: always exact, even in Doze, and it does NOT depend on
+        // the SCHEDULE_EXACT_ALARM permission. The old path silently fell back to
+        // an inexact alarm when that permission was off, which MIUI then delayed
+        // or blocked (alarm never fired in a short test window).
+        val showIntent = PendingIntent.getActivity(
+            context,
+            NOTIFICATION_ID_BASE + 5000 + prayerTime.prayer.ordinal,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        alarmManager.setAlarmClock(
+            AlarmManager.AlarmClockInfo(prayerTime.time.time, showIntent),
+            pendingIntent
+        )
+
         Log.d(TAG, "Scheduled ${prayerTime.prayer.name} at ${prayerTime.time}")
     }
-    
+
     private fun scheduleReminders(settings: AzanSettings, alarmManager: AlarmManager) {
         val settingsManager = AzanSettingsManager(context)
         val reminders = settingsManager.getReminders()
@@ -361,8 +346,14 @@ class AzanNotificationReceiver : BroadcastReceiver() {
 
         // Azan alarm only (his order): no separate plain notification.
         // The sound service shows its own foreground notification while playing.
-        // Start the Azan sound service for the adhan audio + full-screen overlay
-        AzanSoundService.startAzan(context, prayerName, soundUri)
+        // Start the Azan sound service for the adhan audio + full-screen overlay.
+        // Guarded: if the foreground-service start is ever blocked by the OEM,
+        // the receiver must still survive and reschedule the next alarms.
+        try {
+            AzanSoundService.startAzan(context, prayerName, soundUri)
+        } catch (e: Exception) {
+            Log.e("AzanNotificationMgr", "startAzan failed for $prayerName", e)
+        }
         
         // Reschedule for next day
         AzanNotificationManager(context).scheduleAllPrayerNotifications(settings)
