@@ -358,61 +358,13 @@ class AzanNotificationReceiver : BroadcastReceiver() {
         val settings = AzanSettingsManager(context).getSettings()
         val soundUri = AzanNotificationManager.getSoundUri(context, settings, isFajr)
 
-        // Post the azan notification DIRECTLY from the receiver first.
-        // It must not depend on the sound service: if sound playback fails or the
-        // service is stopped, this notification still reaches the user.
-        postAzanNotification(context, prayerName)
-
+        // Azan alarm only (his order): no separate plain notification.
+        // The sound service shows its own foreground notification while playing.
         // Start the Azan sound service for the adhan audio + full-screen overlay
         AzanSoundService.startAzan(context, prayerName, soundUri)
         
         // Reschedule for next day
         AzanNotificationManager(context).scheduleAllPrayerNotifications(settings)
-    }
-
-    private fun postAzanNotification(context: Context, prayerName: String) {
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                "azan_alerts_v1",
-                "Azan Alerts",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Azan prayer time alerts"
-                enableVibration(true)
-            }
-            notificationManager.createNotificationChannel(channel)
-        }
-
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra("is_azan_alarm", true)
-            putExtra("prayer_name", prayerName)
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            prayerName.hashCode(),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification = NotificationCompat.Builder(context, "azan_alerts_v1")
-            .setSmallIcon(R.drawable.ic_notification)
-            .setColor(context.getColor(R.color.app_primary))
-            .setContentTitle("Time for $prayerName Prayer")
-            .setContentText("It's time to pray $prayerName")
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
-            .build()
-
-        notificationManager.notify(
-            AzanNotificationManager.NOTIFICATION_ID_BASE + 2000,
-            notification
-        )
     }
 
     private fun showReminderNotification(context: Context, prayerName: String, label: String, minutesOffset: Int) {
@@ -439,7 +391,7 @@ class AzanNotificationReceiver : BroadcastReceiver() {
         }
         
         val notification = NotificationCompat.Builder(context, "azan_reminders")
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(R.drawable.ic_notification_jd)
             .setColor(context.getColor(R.color.app_primary))
             .setContentTitle(if (label.isNotEmpty()) label else "Prayer Reminder")
             .setContentText(timeText)
