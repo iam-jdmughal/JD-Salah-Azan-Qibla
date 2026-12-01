@@ -51,8 +51,8 @@ enum class AdhanSound(val displayName: String, val description: String) {
 @Keep
 data class AzanSettings(
     val location: LocationData? = null,
-    val calculationMethodKey: String = "MuslimWorldLeague",
-    val madhab: Madhab = Madhab.SHAFI,
+    val calculationMethodKey: String = "Karachi",
+    val madhab: Madhab = Madhab.HANAFI,
     
     // Prayer visibility
     val showFajr: Boolean = true,
