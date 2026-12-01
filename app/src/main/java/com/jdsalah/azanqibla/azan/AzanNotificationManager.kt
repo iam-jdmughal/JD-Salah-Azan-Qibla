@@ -131,6 +131,7 @@ class AzanNotificationManager(private val context: Context) {
         }
         
         Log.d(TAG, "Scheduled $scheduledCount prayer alarms (today + tomorrow)")
+        AzanLog.log(context, "SCHEDULE", "scheduleAll done: $scheduledCount prayer alarms set, notifications=${settings.enableNotifications}, locationSaved=${settings.location != null}")
         
         // Schedule reminders for today
         scheduleReminders(settings, alarmManager)
@@ -194,6 +195,7 @@ class AzanNotificationManager(private val context: Context) {
         }
         
         Log.d(TAG, "Daily reschedule alarm set for ${midnight.time}")
+        AzanLog.log(context, "SCHEDULE", "daily reschedule alarm set for ${midnight.time}")
     }
     
     private fun schedulePrayerNotification(prayerTime: PrayerTimeData, alarmManager: AlarmManager, dayOffset: Int = 0) {
@@ -226,6 +228,7 @@ class AzanNotificationManager(private val context: Context) {
         )
 
         Log.d(TAG, "Scheduled ${prayerTime.prayer.name} at ${prayerTime.time}")
+        AzanLog.log(context, "SCHEDULE", "${prayerTime.prayer.name} alarm set at ${prayerTime.time} (alarmClock)")
     }
 
     private fun scheduleReminders(settings: AzanSettings, alarmManager: AlarmManager) {
@@ -319,6 +322,7 @@ class AzanNotificationReceiver : BroadcastReceiver() {
         when (intent.action) {
             "PRAYER_TIME_NOTIFICATION" -> {
                 val prayerName = intent.getStringExtra("prayer_name") ?: return
+                AzanLog.log(context, "RECEIVER", "azan alarm fired for $prayerName")
                 val isFajr = prayerName.uppercase() == "FAJR"
                 // Show "Jummah" instead of "Dhuhr" on Fridays
                 val displayName = if (prayerName.uppercase() == "DHUHR") {
@@ -353,6 +357,7 @@ class AzanNotificationReceiver : BroadcastReceiver() {
             AzanSoundService.startAzan(context, prayerName, soundUri)
         } catch (e: Exception) {
             Log.e("AzanNotificationMgr", "startAzan failed for $prayerName", e)
+            AzanLog.log(context, "RECEIVER", "startAzan FAILED for $prayerName: ${e.message}")
         }
         
         // Reschedule for next day
@@ -428,6 +433,7 @@ class StopAzanReceiver : BroadcastReceiver() {
 class DailyRescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Log.d("DailyReschedule", "Daily reschedule triggered at ${Date()}")
+        AzanLog.log(context, "RESCHEDULE", "daily reschedule receiver fired")
         
         val pendingResult = goAsync()
         try {
