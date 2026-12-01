@@ -18,6 +18,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
@@ -535,6 +536,38 @@ private fun AppEntry() {
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        // Azan reliability setup on every app start:
+        // 1) (Re)schedule all prayer alarms if a location is saved, so the chain
+        //    starts by itself and never depends on the user opening Settings.
+        // 2) If a system permission the azan depends on is missing, open its
+        //    settings screen - one flow per launch, exact alarm first.
+        try {
+            val azanSettingsManager = com.jdsalah.azanqibla.azan.AzanSettingsManager(context)
+            val azanSettings = azanSettingsManager.getSettings()
+            if (azanSettings.location != null && azanSettings.enableNotifications) {
+                com.jdsalah.azanqibla.azan.AzanNotificationManager(context)
+                    .scheduleAllPrayerNotifications(azanSettings)
+            }
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
+                context.startActivity(
+                    Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                        data = Uri.parse("package:" + context.packageName)
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    }
+                )
+            } else if (!powerManager.isIgnoringBatteryOptimizations(context.packageName)) {
+                context.startActivity(
+                    Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                        data = Uri.parse("package:" + context.packageName)
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    }
+                )
+            }
+        } catch (e: Exception) {
+            // Scheduling/permissions must never block app startup
         }
         kotlinx.coroutines.delay(1000)
         isLoading = false
