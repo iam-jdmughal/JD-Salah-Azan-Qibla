@@ -22,7 +22,7 @@ build/
 
 # ----- Gradle cache & wrapper -----
 .gradle/
-gradle/wrapper/gradle-wrapper.jar
+# gradle-wrapper.jar is committed (CI needs it)
 
 # ----- Local machine configuration (NEVER commit these) -----
 local.properties
