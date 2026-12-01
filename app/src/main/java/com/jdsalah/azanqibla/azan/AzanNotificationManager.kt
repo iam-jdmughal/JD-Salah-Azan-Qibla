@@ -81,12 +81,18 @@ class AzanNotificationManager(private val context: Context) {
         // This ensures the chain never breaks, even if the receiver gets killed
         // before finishing the rest of the work below.
         scheduleDailyReschedule(alarmManager)
+
+        // Cancel every prayer alarm left by the previous schedule FIRST.
+        // Without this, moving a prayer time leaves the OLD alarm alive and it
+        // still fires at the old time (seen in the 2026-12-01 device log:
+        // Isha moved 21:56 -> 21:55, the stale 21:56 alarm still rang).
+        cancelAllPrayerAlarms(alarmManager)
         
         val calculator = PrayerTimeCalculator(settings)
         val now = Date()
-        // Add 60s buffer to prevent rescheduling a prayer that just fired
+        // Add 10s buffer to prevent rescheduling a prayer that just fired
         // (AlarmManager can fire a few ms early, causing the same prayer to be rescheduled)
-        val bufferTime = Date(now.time + 60_000L)
+        val bufferTime = Date(now.time + 10_000L)
         
         // Schedule today's remaining prayers
         val todayPrayerTimes = calculator.calculatePrayerTimes() ?: return
@@ -198,6 +204,26 @@ class AzanNotificationManager(private val context: Context) {
         AzanLog.log(context, "SCHEDULE", "daily reschedule alarm set for ${midnight.time}")
     }
     
+    private fun cancelAllPrayerAlarms(alarmManager: AlarmManager) {
+        Prayer.values().forEach { prayer ->
+            listOf(0, 10).forEach { dayOffset ->
+                val intent = Intent(context, AzanNotificationReceiver::class.java).apply {
+                    action = "PRAYER_TIME_NOTIFICATION"
+                    putExtra("prayer_name", prayer.name)
+                }
+                val pendingIntent = PendingIntent.getBroadcast(
+                    context,
+                    NOTIFICATION_ID_BASE + prayer.ordinal + dayOffset,
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                alarmManager.cancel(pendingIntent)
+                pendingIntent.cancel()
+            }
+        }
+        AzanLog.log(context, "SCHEDULE", "purane prayer alarms cancel - fresh schedule unki jagah lega")
+    }
+
     private fun schedulePrayerNotification(prayerTime: PrayerTimeData, alarmManager: AlarmManager, dayOffset: Int = 0) {
         val intent = Intent(context, AzanNotificationReceiver::class.java).apply {
             action = "PRAYER_TIME_NOTIFICATION"
