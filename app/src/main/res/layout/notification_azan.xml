@@ -15,9 +15,8 @@
             android:id="@+id/notification_icon"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:src="@drawable/logo_vector"
-            android:contentDescription="@string/notification_app_icon"
-            android:tint="@color/app_primary" />
+            android:src="@drawable/ic_official_logo"
+            android:contentDescription="@string/notification_app_icon" />
 
         <LinearLayout
             android:layout_width="0dp"
